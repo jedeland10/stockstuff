@@ -4,6 +4,7 @@
 
 	const navItems: { href: string; icon: string; label: string; iconFill?: boolean }[] = [
 		{ href: '/dashboard', icon: 'dashboard', label: 'Dashboard', iconFill: true },
+		{ href: '/analyser', icon: 'analytics', label: 'Analyser' },
 		{ href: '/screener', icon: 'filter_list', label: 'Screener' },
 		{ href: '/watchlist', icon: 'visibility', label: 'Watchlist' },
 		{ href: '/highlights', icon: 'trending_up', label: 'Highlights' },
@@ -201,7 +202,7 @@
 			padding: 8px 4px 10px;
 			border-left: none;
 			border-top: 2px solid transparent;
-			font-size: 10px;
+			font-size: clamp(8px, 2.4vw, 10px);
 			flex: 1;
 			justify-content: center;
 			align-items: center;

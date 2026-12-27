@@ -26,8 +26,13 @@
 		};
 	}
 
-	onMount(async () => {
+	onMount(() => {
 		document.body.classList.add('landing-body');
+		void loadTickers();
+		return () => document.body.classList.remove('landing-body');
+	});
+
+	async function loadTickers() {
 
 		try {
 			const res = await getScreener({ sort_by: 'market_cap', sort_dir: 'desc', limit: 500 });
@@ -51,9 +56,7 @@
 				{ symbol: 'TSLA', price: '175.22', change: '-0.8%', up: false },
 			];
 		}
-
-		return () => document.body.classList.remove('landing-body');
-	});
+	}
 </script>
 
 <svelte:head>
@@ -94,7 +97,7 @@
 					</p>
 					<div class="hero-buttons">
 						<a href="/dashboard" class="btn-primary-green">Open Dashboard</a>
-						<a href="/screener" class="btn-outline">Browse Screener</a>
+						<a href="/analyser" class="btn-outline">Analyse Swedish companies</a>
 					</div>
 				</div>
 				<div class="hero-visual">

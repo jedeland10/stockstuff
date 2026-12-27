@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { page } from '$app/stores';
 	import { onMount } from 'svelte';
 	import { theme } from '$lib/stores/theme';
 	import { getLastUpdated } from '$lib/api/client';
@@ -42,14 +43,16 @@
 			</button>
 		</div>
 
-		<div class="topbar-status">
-			<span class="status-count">{total} stocks</span>
-			{#if updatedLabel}
-				<span class="status-updated" title={lastUpdated ? new Date(lastUpdated).toLocaleString() : ''}>
-					· {updatedLabel}
-				</span>
-			{/if}
-		</div>
+		{#if $page.url.pathname !== '/analyser'}
+			<div class="topbar-status">
+				<span class="status-count">{total} stocks</span>
+				{#if updatedLabel}
+					<span class="status-updated" title={lastUpdated ? new Date(lastUpdated).toLocaleString() : ''}>
+						· {updatedLabel}
+					</span>
+				{/if}
+			</div>
+		{/if}
 	</div>
 </header>
 

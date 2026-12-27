@@ -92,8 +92,6 @@
 ::-webkit-scrollbar-thumb { background: var(--border); }
 ::-webkit-scrollbar-thumb:hover { background: var(--accent); }
 
-/* Hide TradingView attribution */
-a[href*="tradingview.com"] { display: none !important; }
 
 @layer utilities {
 	.text-positive { color: var(--positive); }

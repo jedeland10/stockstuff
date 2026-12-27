@@ -147,3 +147,21 @@ async def _run_schema(conn: asyncpg.Connection):
     await conn.execute("CREATE INDEX IF NOT EXISTS idx_quarterly_ticker ON financials_quarterly(ticker, period DESC)")
     await conn.execute("CREATE INDEX IF NOT EXISTS idx_balance_ticker ON balance_sheet(ticker, year DESC)")
     await conn.execute("CREATE INDEX IF NOT EXISTS idx_cashflow_ticker ON cashflow(ticker, year DESC)")
+
+    # Keep every observed version. A fiscal period is not a publication date.
+    await conn.execute("""
+        CREATE TABLE IF NOT EXISTS research_snapshots (
+            id BIGSERIAL PRIMARY KEY,
+            listing TEXT NOT NULL,
+            observed_at TIMESTAMPTZ NOT NULL DEFAULT clock_timestamp(),
+            source TEXT NOT NULL,
+            currency TEXT,
+            model_version TEXT NOT NULL,
+            score DOUBLE PRECISION,
+            coverage DOUBLE PRECISION NOT NULL,
+            payload JSONB NOT NULL,
+            analysis JSONB NOT NULL
+        );
+        CREATE INDEX IF NOT EXISTS research_history
+            ON research_snapshots (listing, observed_at DESC, id DESC);
+    """)

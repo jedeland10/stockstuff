@@ -2,6 +2,8 @@
 import asyncio
 import logging
 from datetime import datetime, timedelta, date
+from zoneinfo import ZoneInfo
+from app.services.archive import refresh as refresh_archive
 from apscheduler.schedulers.asyncio import AsyncIOScheduler
 from app.config import UPDATE_INTERVAL_HOURS
 from app.services.fetcher import fetch_stock_info, fetch_price_history
@@ -90,6 +92,12 @@ async def compute_performance(conn=None):
 async def refresh_fundamentals():
     """Update fundamentals for all stocks."""
     logger.info("Starting scheduled fundamentals refresh...")
+    # Include the research universe in the existing closing refresh.
+    if datetime.now(ZoneInfo("Europe/Stockholm")).hour == 18:
+        try:
+            await refresh_archive()
+        except Exception:
+            logger.exception("Financial archive update failed")
     pool = get_pool()
     async with pool.acquire() as conn:
         tickers = [r["ticker"] for r in await conn.fetch("SELECT ticker FROM stocks")]

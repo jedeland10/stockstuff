@@ -7,7 +7,7 @@ from pathlib import Path
 
 from app.database import create_pool, close_pool
 from app.services.updater import start_scheduler
-from app.routers import screener, company, chart, scores
+from app.routers import screener, company, chart, scores, research
 
 logging.basicConfig(level=logging.INFO)
 
@@ -28,6 +28,7 @@ app.include_router(screener.router)
 app.include_router(company.router)
 app.include_router(chart.router)
 app.include_router(scores.router)
+app.include_router(research.router)
 
 if (FRONTEND_DIR / "_app").exists():
     app.mount("/_app", StaticFiles(directory=str(FRONTEND_DIR / "_app")), name="app-assets")

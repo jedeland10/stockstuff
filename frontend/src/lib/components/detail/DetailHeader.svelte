@@ -28,6 +28,12 @@
     </button>
   </div>
 
+  {#if $companyData.ticker?.endsWith('.ST')}
+    {@const symbol = $companyData.ticker.slice(0, -3).replaceAll('-', '_')}
+    <a style="color:var(--accent)" href={'/analyser?id=' + encodeURIComponent('OMXSTO:' + symbol)}>
+      Analyse &amp; compare ↗
+    </a>
+  {/if}
   <div class="price-row">
     <span class="price">{fmt($companyData.price)}</span>
     <span class="currency">EUR</span>
