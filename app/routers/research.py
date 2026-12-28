@@ -3,7 +3,7 @@ import logging
 
 from fastapi import APIRouter, HTTPException
 
-from app.services import archive
+from app.services import archive, cashflow, valuation
 from app.services import research as provider
 from app.services.stored_research import snapshot, stored
 
@@ -74,6 +74,38 @@ async def historical(listing: str, observation: int):
     if not result:
         raise HTTPException(404, "Snapshot unavailable")
     return result
+
+
+async def archived_company(listing):
+    company = await archive.read(listing)
+    if not company:
+        raise HTTPException(404, "Open financials first to capture this listing")
+    return company
+
+
+@router.get("/{listing}/peers")
+async def competitors(listing: str):
+    return await valuation.peers(await archived_company(listing))
+
+
+@router.get("/{listing}/valuation")
+async def valuations(listing: str):
+    company = await archived_company(listing)
+    return await provider.cached(
+        ("valuation", listing, company.get("currency")),
+        3600,
+        lambda: valuation.history(company),
+    )
+
+
+@router.get("/{listing}/cash-flow")
+async def cash_flow(listing: str):
+    company = await archived_company(listing)
+    return await provider.cached(
+        ("cash-flow", listing, company["observation"]),
+        3600,
+        lambda: cashflow.report(company),
+    )
 
 
 @router.get("/{listing}/{section}")

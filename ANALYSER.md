@@ -71,6 +71,54 @@ For a new database or an immediate refresh, run `docker-compose exec app python 
 
 The API exposes the latest saved summary at `/api/research/health`, a listing timeline at `/api/research/{listing}/snapshots`, and the saved report at `/api/research/{listing}/snapshots/{id}`.
 
+## Cash flow
+
+Open [Volvo B and Sandvik side by side](http://127.0.0.1:8000/analyser?id=OMXSTO%3AVOLV_B&id=OMXSTO%3ASAND&tab=cash-flow) or choose **Cash Flow** on any company. Use **+ Compare** for up to four listings. The URL preserves the active tab and selected listings. The top figures show the latest reported 12 months and the dates of the latest quarter and fiscal year. These periods can overlap.
+
+Choose annual or quarterly bars for free cash flow, FCF per share, operating cash flow, capital spending, investing and financing flows, the change in cash or free cash flow margin. The table compares the selected metric across companies. Select a listing in the table dropdown to see the full statement. Capital expenditure is already included in investing cash flow. Negative amounts and zero are retained. The app charts cash amounts together only when currencies match. FCF margin allows a comparison across currencies.
+
+Stock Analysis supplies up to five recent annual statements and 20 quarters where available. The archive can extend annual free cash flow to 20 years and supply quarters when a matching statement is unavailable. An asterisk marks archive rows. Providers can classify expenditures differently. Year-over-year changes require a positive prior figure from the same source and the same fiscal quarter or consecutive fiscal years. Quarter offsets such as Q−1 are excluded from cross-company charts when their dates are unknown.
+
+If a trailing statement is missing, the app can add four consecutive quarters for each complete cash amount. It leaves per-share figures and margins blank in those totals. The previous 12 months use the four quarters preceding the latest four. That comparison requires eight consecutive periods, matching sources and the same closing date for the latest quarter and trailing statement. Rounding can cause a small difference from a separately published growth rate.
+
+**Fair Value** displays the valuation feed's trailing cash flow and recent fiscal years above the editable assumptions. Open **Full cash flow history** and return to Fair Value to keep working on the same scenario.
+
+After loading financials, `/api/research/{listing}/cash-flow` returns the trailing period, annual rows, quarters and source information. The API caches results per observation for one hour. PostgreSQL saves separate annual and quarterly responses in `cash_flow_history` for each listing and currency. Statements are reused for 12 hours and marked stale when a refresh fails.
+
+## Competitors
+
+Use **Competitors** to see a company's relative strengths, compare its profile with one highlighted peer, sort the heatmap by a metric and plot growth against P/E or debt against margin. The fiscal year selector affects statement ratios. Multiples and dividend yield use each listing's latest snapshot. **Competitive history** switches between reported ratios and percentile ranks. Expand the annual observations to see the sample behind each point.
+
+The peer universe uses one saved observation per listing captured within the last 30 days. It refreshes in memory every 15 minutes. A fresh database needs the market-wide financial refresh above for broad coverage. The app excludes the selected company and groups common Class A/B and Series A/B suffixes by name. That rule can miss unusual share classes. **Closest peers** takes up to 20 industry matches, adding companies in the same sector when fewer than three match. Within each group, it prioritises the same analysis model, then the smallest absolute log difference in market value when both currencies match. Currency differences prevent size comparisons. Ratios remain comparable in principle, subject to accounting and business differences.
+
+Use **Review peers and selection rules** to exclude individual companies. These exclusions follow the selected listing across the three valuation and comparison tabs until you leave them or reload. The sector statistics in **KPIs** use a separate, listing-weighted population.
+
+Medians and percentiles need at least three valid observations for each metric. Ties count half. Lower debt ratios and lower positive valuation multiples rank higher. Other measures rank in ascending percentile order. Rank describes the distribution and does not establish investment quality. History uses today's surviving peer group, so results can change with group membership and coverage.
+
+## Valuation
+
+**Valuation** compares the current P/E, P/B, P/S, EV/EBITDA, P/FCF and dividend yield with previous fiscal years and the selected peers. Switch between 5, 10 and 20 fiscal years. These are windows ending at the latest available year. Some feeds cover only a few observations. The band spans the 25th to 75th percentiles. Historical percentile counts past figures below the current value, including half of ties. Premium or discount is current ÷ median − 1 and needs a positive median. Yield differences are measured in percentage points, including when the median yield is zero.
+
+The explanation under each multiple compares the same peers on both measures. For example, the P/S comparison includes only peers reporting both current P/S and net margin for the selected company's latest fiscal year. This smaller sample can have a different median from the full group. The prompts suggest questions to check against company reports. For background, see [Damodaran on choosing comparable companies and interpreting multiples](https://pages.stern.nyu.edu/~adamodar/pdfiles/papers/multiples.pdf).
+
+Stock Analysis supplies available ratios and per-share statements for a verified exchange, symbol and currency. Yahoo Finance supplies split-adjusted monthly closing prices without dividend adjustments for matching Stockholm SEK tickers. Where a fiscal close month is missing, the app infers it from the latest fiscal year and marks it with an asterisk. A dagger marks P/E calculated from monthly close and positive diluted EPS or market value estimated from that close and weighted average diluted shares. Weighted average share count can differ from actual shares outstanding at year end.
+
+When a monthly close is unavailable, the fiscal table can show a Stock Analysis close marked ‡. This figure can reflect a different adjustment for distributions. The app excludes it from implied P/E, estimated market value and price decomposition. For a listing without a current snapshot price, Valuation and Fair Value can also show the provider's dated reference quote and multiples. The date comes from the quote and can be much older than the collection date.
+
+**Price and earnings** uses the first and last matched observations with positive EPS. The price growth factor equals the EPS growth factor multiplied by the change factor in implied P/E. Dividends are excluded. The fiscal table shows the underlying values. These series can include backfilled or revised numbers and should not be used as evidence of what was known at the time.
+
+After fetching financials, use `/api/research/{listing}/peers` and `/api/research/{listing}/valuation`. Historical inputs load on demand. The API caches results in memory for an hour and reuses a saved `valuation_history` observation for 12 hours. If every provider fails, the latest saved report for that listing and currency is marked stale. During a partial outage, a more complete report from the last seven days can be shown with a warning.
+
+## Fair Value
+
+The bear, base and bull cases are editable examples. Enter a cash flow per share, use the displayed starting figure or estimate it as sales per share × operating margin × assumed conversion to cash. The default uses trailing FCF per share, then price divided by positive trailing P/FCF, then annual FCF per share if available. A reported loss is retained. Non-positive starting cash flow leaves the DCF blank until a positive estimate is provided.
+
+The model uses free cash flow per share as a proxy for cash available to shareholders. Check financing, dilution and exceptional investments, particularly for lenders and property companies. Each flow is discounted at the cost of equity. Terminal value uses the final forecast flow × (1 + terminal growth) ÷ (cost of equity − terminal growth). The model discounts this value to the present and makes no additional debt deduction. Terminal growth must be below the discount rate. The safety margin reduces only the displayed entry figure. See [Damodaran's overview of valuation methods](https://pages.stern.nyu.edu/~adamodar/New_Home_Page/lectures/val.html) for the distinction between equity and firm cash flows.
+
+**Reverse DCF** solves for the constant annual growth rate that fits the reference price, holding the remaining assumptions fixed. The search interval is −95% to 200%. Choose a sensitivity cell to apply that growth and discount rate. Other estimates use peer or historical P/E, P/B or P/FCF, constant dividend growth, and the Graham number. Review the inputs and sample counts before comparing results. These estimates depend on assumptions and share much of their source data.
+
+**Save scenarios** stores all three cases, selected per-share inputs and the active DCF result in browser local storage for this listing and currency. Loading restores the assumptions. Peer and historical multiples still use the current data and current peer selection. Clearing site data removes saved scenarios.
+
 ## Verification
 
-Run the offline provider tests with `python -m pytest tests/test_research.py tests/test_health.py` after installing pytest. The full suite uses a test PostgreSQL database. Run `node --test frontend/tests/research.test.mjs` with Node 22.18+ and `npm run check` inside frontend.
+Run the offline provider and calculation tests with `python -m pytest tests/test_research.py tests/test_health.py tests/test_valuation.py tests/test_cashflow.py` after installing pytest. For the full suite, point `DATABASE_URL` at a test PostgreSQL database and run `python -m pytest`. Run `node --test frontend/tests/*.mjs` from the repository root with Node 22.18+ and `npm run check` and `npm run build` inside frontend.

@@ -1,4 +1,5 @@
 import asyncpg
+
 from app.config import DATABASE_URL
 
 pool: asyncpg.Pool | None = None
@@ -164,4 +165,30 @@ async def _run_schema(conn: asyncpg.Connection):
         );
         CREATE INDEX IF NOT EXISTS research_history
             ON research_snapshots (listing, observed_at DESC, id DESC);
+    """)
+
+    # Keep versioned fiscal-year observations separate from live research snapshots.
+    await conn.execute("""
+        CREATE TABLE IF NOT EXISTS valuation_history (
+            id BIGSERIAL PRIMARY KEY,
+            listing TEXT NOT NULL,
+            observed_at TIMESTAMPTZ NOT NULL DEFAULT clock_timestamp(),
+            currency TEXT NOT NULL,
+            payload JSONB NOT NULL
+        );
+        CREATE INDEX IF NOT EXISTS valuation_by_listing
+            ON valuation_history (listing, currency, observed_at DESC, id DESC);
+    """)
+
+    await conn.execute("""
+        CREATE TABLE IF NOT EXISTS cash_flow_history (
+            id BIGSERIAL PRIMARY KEY,
+            listing TEXT NOT NULL,
+            currency TEXT NOT NULL,
+            frequency TEXT NOT NULL,
+            observed_at TIMESTAMPTZ NOT NULL DEFAULT clock_timestamp(),
+            payload JSONB NOT NULL
+        );
+        CREATE INDEX IF NOT EXISTS cash_flow_by_listing
+            ON cash_flow_history (listing, currency, frequency, observed_at DESC, id DESC);
     """)

@@ -14,6 +14,7 @@
 	import Metrics from './Metrics.svelte';
 	import History from './History.svelte';
 	import HealthPanel from './HealthPanel.svelte';
+	import Lab from './Lab.svelte';
 
 	const directory = research<{ listings: Listing[]; unavailable: string[] }>();
 	let listings = $state<Listing[]>([]);
@@ -25,7 +26,9 @@
 			unavailable = d.unavailable;
 		})
 		.catch(() => (failed = true));
-	let ids = $derived([...new Set($page.url.searchParams.getAll('id'))].slice(0, 4));
+	// A tab-only URL change must keep the selection and unsaved Fair Value cases alive.
+	let selection = $derived($page.url.searchParams.getAll('id').join('|'));
+	let ids = $derived([...new Set(selection ? selection.split('|') : [])].slice(0, 4));
 	let primary = $derived(
 		listings.find((l) => l.id === (ids[0] ?? 'OMXSTO:VOLV_B')) ?? (!ids.length ? listings[0] : undefined),
 	);
@@ -95,7 +98,15 @@
 	}
 	let show = $state(false);
 	let adding = $state(false);
-	let tab = $state('Analysis');
+	const tabs = ['Analysis', 'KPIs', 'Cash Flow', 'Competitors', 'Valuation', 'Fair Value', 'News', 'History'];
+	const slug = (label: string) => label.toLowerCase().replaceAll(' ', '-');
+	let tab = $derived(tabs.find((label) => slug(label) === $page.url.searchParams.get('tab')) ?? 'Analysis');
+	function changeTab(label: string) {
+		const url = new URL($page.url);
+		if (label === 'Analysis') url.searchParams.delete('tab');
+		else url.searchParams.set('tab', slug(label));
+		goto(url, { noScroll: true, keepFocus: true, replaceState: true });
+	}
 	let retry = $state(0);
 	let data = $state<Company[]>([]);
 	let errors = $state<string[]>([]);
@@ -119,9 +130,9 @@
 	function navigate(newIds: string[]) {
 		const params = new URLSearchParams();
 		newIds.forEach((id) => params.append('id', id));
+		if (tab === 'Cash Flow') params.set('tab', slug(tab));
 		goto('/analyser?' + params, { noScroll: true });
 		resetSearch();
-		tab = 'Analysis';
 	}
 	function choose(l: Listing) {
 		navigate(adding ? [...selected.map((c) => c.id), l.id] : [l.id]);
@@ -391,10 +402,10 @@
 						Select a company above to make it the focus of analysis, news and history.
 					</p>{/if}
 				<nav>
-					{#each ['Analysis', 'KPIs', 'News', 'History'] as item}<button
+					{#each tabs as item}<button
 							aria-pressed={tab === item}
 							class:active={tab === item}
-							onclick={() => (tab = item)}
+							onclick={() => changeTab(item)}
 						>
 							{item}
 						</button>{/each}
@@ -407,6 +418,8 @@
 					{#if data.length}{#key main.id}<Metrics companies={data} />{/key}{:else}<p>
 							Try News or History while the financial feed is unavailable.
 						</p>{/if}
+				{:else if ['Cash Flow', 'Competitors', 'Valuation', 'Fair Value'].includes(tab)}
+					{#key main.id}<Lab company={main} companies={data} {tab} {changeTab} />{/key}
 				{:else if tab === 'History'}<History company={main} />
 				{:else if stories}
 					<p class="muted">
@@ -630,6 +643,8 @@
 	}
 	nav {
 		overflow-x: auto;
+		flex-wrap: wrap;
+		gap: 4px;
 	}
 	nav button {
 		padding: 10px 16px;

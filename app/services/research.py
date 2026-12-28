@@ -296,6 +296,9 @@ SPOT_FIELDS = {
 def spot_detail(row, html, url):
     soup = BeautifulSoup(html, "html.parser")
     intro = soup.select_one(".ir-intro__body")
+    quote = re.search(
+        r"\(([A-Z0-9. -]+)\)\s*\|", soup.title.get_text() if soup.title else ""
+    )
     dates = [th.get_text(strip=True) for th in soup.select(".sl-kn__table th")][1:]
     table = [
         [td.get_text(strip=True) for td in tr.select("td")]
@@ -333,6 +336,7 @@ def spot_detail(row, html, url):
     return dict(
         row,
         currency=currency,
+        quoteSymbol=quote[1].replace(" ", ".") if quote else None,
         current=current,
         annual=annual,
         quarter=quarter,
